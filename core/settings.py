@@ -34,13 +34,8 @@ ALLOWED_HOSTS = ['*']
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:8080",
     "http://localhost:5173",
-    config("DOMAIN_URL", default="http://localhost:8000"),
-    config("FRONTEND_URL", default="http://localhost:5173"),
-]
-
-CORS_ORIGIN_WHITELIST = [
-    "http://localhost:8080",
-    "http://localhost:5173",
+    "http://localhost:3000",
+    "https://carshop-ivory.vercel.app/",
     config("DOMAIN_URL", default="http://localhost:8000"),
     config("FRONTEND_URL", default="http://localhost:5173"),
 ]
