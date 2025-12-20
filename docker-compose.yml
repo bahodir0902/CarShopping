@@ -10,7 +10,6 @@ services:
   web:
     build:
       context: .
-    container_name: app_web
     restart: unless-stopped
     env_file: .env
     environment:
@@ -39,7 +38,6 @@ services:
   worker:
     build:
       context: .
-    container_name: app_worker
     restart: unless-stopped
     env_file: .env
     environment:
