@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
 
+. /app/.venv/bin/activate
+
 ROLE="${ROLE:-web}"
 PORT="${PORT:-8010}"
 WORKERS="${WORKERS:-4}"

@@ -39,9 +39,9 @@ jobs:
             git reset --hard origin/main
 
             docker compose down --remove-orphans
-            #docker images --format "{{.Repository}} {{.ID}}" | grep 'AuthTaskBackend' | awk '{print $2}' | xargs -r docker rmi
+            #docker images --format "{{.Repository}} {{.ID}}" | grep 'CarShopping' | awk '{print $2}' | xargs -r docker rmi
             #docker image prune -f
-            #docker network ls --format '{{.Name}}' | grep '^AuthTaskBackend' | xargs -r docker network rm
+            #docker network ls --format '{{.Name}}' | grep '^CarShopping' | xargs -r docker network rm
 
             docker compose build
             docker compose up -d

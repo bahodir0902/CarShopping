@@ -1,4 +1,4 @@
-name: AuthTaskBackend
+name: CarShopping
 
 services:
   redis:
