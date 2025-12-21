@@ -132,11 +132,11 @@ class CarFeatureAdmin(ModelAdmin):
 
     def builtin_indicator(self, obj):
         if obj.is_builtin:
-            return format_html(
+            return mark_safe(
                 '<span style="background: #dbeafe; color: #1e40af; padding: 4px 10px; '
                 'border-radius: 6px; font-size: 11px; font-weight: 600;">🔒 System</span>'
             )
-        return format_html(
+        return mark_safe(
             '<span style="background: #fef3c7; color: #92400e; padding: 4px 10px; '
             'border-radius: 6px; font-size: 11px; font-weight: 600;">👤 Custom</span>'
         )
@@ -259,7 +259,6 @@ class CarAdmin(ModelAdmin):
         "mark_as_featured",
         "unmark_as_featured",
         "reset_view_count",
-        "export_car_details",
     ]
 
     ordering = ["-created_at"]
@@ -302,13 +301,13 @@ class CarAdmin(ModelAdmin):
 
     def price_display(self, obj):
         price_color = "#059669" if obj.price < 50000 else "#dc2626" if obj.price > 150000 else "#2563eb"
-
+        formatted_price = "${:,.0f}".format(obj.price)
         return format_html(
             '<div style="text-align: left;">'
-            '<div style="font-weight: 700; font-size: 16px; color: {};">${:,.0f}</div>'
+            '<div style="font-weight: 700; font-size: 16px; color: {};">{}</div>'
             '<div style="color: #9ca3af; font-size: 11px;">{}</div>'
             '</div>',
-            price_color, obj.price, obj.currency
+            price_color, formatted_price, obj.currency
         )
 
     price_display.short_description = "Price"
@@ -351,11 +350,12 @@ class CarAdmin(ModelAdmin):
             mileage_color = "#f59e0b"
         else:
             mileage_color = "#ef4444"
+        formatted_mileage = "{:,}".format(mileage_km)
 
         specs.append(format_html(
             '<span style="background: {}20; color: {}; padding: 4px 8px; '
-            'border-radius: 6px; font-size: 10px; font-weight: 600;">📏 {:,} km</span>',
-            mileage_color, mileage_color, mileage_km
+            'border-radius: 6px; font-size: 10px; font-weight: 600;">📏 {} km</span>',
+            mileage_color, mileage_color, formatted_mileage
         ))
 
         return mark_safe('<div style="display: flex; flex-direction: column; gap: 4px;">' +
@@ -386,7 +386,7 @@ class CarAdmin(ModelAdmin):
 
     def engagement_metrics(self, obj):
         views = obj.views_count
-        favorites = obj.favourites.count()
+        favorites = obj.favourited_by.count()
 
         if views > 1000:
             view_color = "#dc2626"
@@ -507,7 +507,7 @@ class CarAdmin(ModelAdmin):
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)
-        return qs.select_related("seller", "category").prefetch_related("photos", "features")
+        return qs.select_related("seller", "category", "listing").prefetch_related("photos", "features", "favourited_by")
 
 
 # ============================================================================
@@ -576,16 +576,17 @@ class ListingAdmin(ModelAdmin):
                 'border-radius: 8px; display: flex; align-items: center; justify-content: center; '
                 'color: white; font-size: 24px;">🚗</div>'
             )
+        formatted_price = "${:,.0f}".format(car.price)
 
         return format_html(
             '<div style="display: flex; align-items: center; gap: 12px;">'
             '{}'
             '<div>'
             '<div style="font-weight: 600; font-size: 13px; color: #111827;">{} {}</div>'
-            '<div style="color: #6b7280; font-size: 11px;">{} • ${:,.0f}</div>'
+            '<div style="color: #6b7280; font-size: 11px;">{} • {}</div>'
             '</div>'
             '</div>',
-            photo_html, car.make, car.model, car.year, car.price
+            photo_html, car.make, car.model, car.year, formatted_price
         )
 
     listing_showcase.short_description = "Listing"
@@ -800,6 +801,7 @@ class FavouriteAdmin(ModelAdmin):
                 'border-radius: 8px; display: flex; align-items: center; justify-content: center; '
                 'color: white; font-size: 20px;">🚗</div>'
             )
+        formatted_price = "${:,.0f}".format(car.price)
 
         return format_html(
             '<div style="display: flex; align-items: center; gap: 12px;">'
@@ -811,10 +813,10 @@ class FavouriteAdmin(ModelAdmin):
             '</div>'
             '<div>'
             '<div style="font-weight: 600; font-size: 13px; color: #111827;">{} {}</div>'
-            '<div style="color: #6b7280; font-size: 11px;">{} • ${:,.0f}</div>'
+            '<div style="color: #6b7280; font-size: 11px;">{} • {}</div>'
             '</div>'
             '</div>',
-            photo_html, car.make, car.model, car.year, car.price
+            photo_html, car.make, car.model, car.year, formatted_price
         )
 
     favourite_card.short_description = "Favourite Car"

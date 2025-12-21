@@ -35,6 +35,8 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:8080",
     "http://localhost:5173",
     "http://localhost:3000",
+    "http://13.53.73.97",
+    "http://13.53.73.97:8013",
     "https://carshop-ivory.vercel.app",
     config("DOMAIN_URL", default="http://localhost:8000"),
     config("FRONTEND_URL", default="http://localhost:5173"),
@@ -43,6 +45,8 @@ CORS_ALLOWED_ORIGINS = [
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8080",
     "http://localhost:5173",
+    "http://13.53.73.97",
+    "http://13.53.73.97:8013",
     config("DOMAIN_URL", default="http://localhost:8000"),
     config("FRONTEND_URL", default="http://localhost:5173"),
 ]
@@ -446,24 +450,18 @@ UNFOLD = {
                     },
                 ],
             },
-            #
-            # {
-            #     "title": "🔧 System",
-            #     "separator": True,
-            #     "collapsible": True,
-            #     "items": [
-            #         {
-            #             "title": "Logs",
-            #             "icon": "description",
-            #             "link": reverse_lazy("admin:logs_log_changelist"),
-            #         },
-            #         {
-            #             "title": "Settings",
-            #             "icon": "settings",
-            #             "link": reverse_lazy("admin:common_setting_changelist"),
-            #         },
-            #     ],
-            # },
+            {
+                "title": "🔧 System",
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Logs",
+                        "icon": "description",
+                        "link": reverse_lazy("admin:logs_logentry_changelist"),
+                    },
+                ],
+            },
         ],
     },
 
