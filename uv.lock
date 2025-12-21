@@ -268,6 +268,18 @@ wheels = [
 ]
 
 [[package]]
+name = "django-filter"
+version = "25.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/2c/e4/465d2699cd388c0005fb8d6ae6709f239917c6d8790ac35719676fffdcf3/django_filter-25.2.tar.gz", hash = "sha256:760e984a931f4468d096f5541787efb8998c61217b73006163bf2f9523fe8f23", size = 143818, upload-time = "2025-10-05T09:51:31.521Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c1/40/6a02495c5658beb1f31eb09952d8aa12ef3c2a66342331ce3a35f7132439/django_filter-25.2-py3-none-any.whl", hash = "sha256:9c0f8609057309bba611062fe1b720b4a873652541192d232dd28970383633e3", size = 94145, upload-time = "2025-10-05T09:51:29.728Z" },
+]
+
+[[package]]
 name = "django-redis"
 version = "6.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -538,6 +550,7 @@ dependencies = [
     { name = "django" },
     { name = "django-cleanup" },
     { name = "django-cors-headers" },
+    { name = "django-filter" },
     { name = "django-redis" },
     { name = "django-stubs" },
     { name = "django-stubs-ext" },
@@ -597,7 +610,7 @@ requires-dist = [
     { name = "asgiref", specifier = "==3.10.0" },
     { name = "attrs", specifier = "==25.4.0" },
     { name = "billiard", specifier = "==4.2.2" },
-    { name = "celery", specifier = "==5.5.3" },
+    { name = "celery", specifier = ">=5.5.3" },
     { name = "certifi", specifier = "==2025.10.5" },
     { name = "cffi", specifier = "==2.0.0" },
     { name = "cfgv", specifier = "==3.4.0" },
@@ -611,6 +624,7 @@ requires-dist = [
     { name = "django", specifier = "==6.0" },
     { name = "django-cleanup", specifier = "==9.0.0" },
     { name = "django-cors-headers", specifier = "==4.9.0" },
+    { name = "django-filter", specifier = ">=25.2" },
     { name = "django-redis", specifier = "==6.0.0" },
     { name = "django-stubs", specifier = "==5.2.7" },
     { name = "django-stubs-ext", specifier = "==5.2.7" },
