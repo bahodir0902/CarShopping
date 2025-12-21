@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.cars.models import Car, CarCategory, CarFeature
+from apps.cars.serializers import CarCategorySerializer
 from apps.cars.serializers.photo import CarPhotoSerializer
 from apps.cars.serializers.feature import CarFeatureSerializer
 
@@ -155,6 +156,8 @@ class CarCreateSerializer(serializers.ModelSerializer):
         required=False,
         allow_empty=True
     )
+    contact_phone = serializers.CharField()
+    contact_email = serializers.CharField(required=False)
 
     class Meta:
         model = Car
@@ -338,4 +341,3 @@ class CarUpdateSerializer(serializers.ModelSerializer):
                 )
 
         return instance
-

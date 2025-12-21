@@ -463,3 +463,11 @@ admin.site.unregister(Group)
 class GroupAdmin(ModelAdmin):
     search_fields = ["name"]
     filter_horizontal = ["permissions"]
+
+
+
+def get_active_user_count(request):
+    """Dynamic active user count"""
+    from apps.users.models import User
+    count = User.objects.filter(is_active=True).count()
+    return f"{count}"

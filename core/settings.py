@@ -14,22 +14,22 @@ import os
 from pathlib import Path
 
 from decouple import config
+from django.templatetags.static import static
+from django.urls import reverse_lazy
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY =  config('SECRET_KEY', default='SECRET_KEY')
+SECRET_KEY = config('SECRET_KEY', default='SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = ['*']
-
 
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:8080",
@@ -62,12 +62,12 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
-    #local
+    # local
     'apps.users',
     "apps.common",
     "apps.logs",
     "apps.cars",
-    #3rd party
+    # 3rd party
     'rest_framework',
     'drf_spectacular',
     'django_cleanup.apps.CleanupConfig',
@@ -107,7 +107,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'core.wsgi.application'
 
-
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
@@ -121,7 +120,6 @@ DATABASES = {
         "PORT": config("DB_PORT"),
     }
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -141,7 +139,6 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
-
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
@@ -150,7 +147,6 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
-
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
@@ -178,7 +174,7 @@ REST_FRAMEWORK = {
     ),
 
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
-    
+
     'DEFAULT_FILTER_BACKENDS': [
         'django_filters.rest_framework.DjangoFilterBackend',
         'rest_framework.filters.SearchFilter',
@@ -210,7 +206,6 @@ else:
         "rest_framework.renderers.JSONRenderer"
     ]
 
-
 EMAIL_BACKEND = config(
     "EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend"
 )
@@ -219,7 +214,6 @@ EMAIL_PORT = config("EMAIL_PORT", default=587)
 EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True)
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="email@example.com")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="password")
-
 
 REDIS_HOST = config("REDIS_HOST", default="127.0.0.1")
 REDIS_PORT = config("REDIS_PORT", default=6379)
@@ -253,16 +247,13 @@ SPECTACULAR_SETTINGS = {
     },
 }
 
-
 JWT_SECRET = SECRET_KEY
 JWT_ALGORITHM = "HS256"
-JWT_ACCESS_LIFETIME =  datetime.timedelta(days=15)
+JWT_ACCESS_LIFETIME = datetime.timedelta(days=15)
 JWT_REFRESH_LIFETIME = datetime.timedelta(days=60)
 JWT_REFRESH_ROTATE = True
 JWT_AUDIENCE = None
 JWT_ISSUER = "Reliable Issuer"
-
-
 
 CELERY_BROKER_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/0"
 CELERY_RESULT_BACKEND = f"redis://{REDIS_HOST}:{REDIS_PORT}/0"
@@ -327,37 +318,55 @@ LOGGING = {
     },
 }
 
-
 UNFOLD = {
-    "SITE_TITLE": "Car Shopping Admin",
+    "SITE_TITLE": "🚗 Car Shopping Admin",
     "SITE_HEADER": "Car Shop Administration",
     "SITE_URL": "/",
-    "SITE_ICON": None,
-    "SITE_LOGO": None,
-    "SITE_SYMBOL": "settings",  # Icon from https://fonts.google.com/icons
+    "SITE_ICON": {
+        "light": lambda request: static("admin/img/car-icon-light.svg"),  # Add your custom icon
+        "dark": lambda request: static("admin/img/car-icon-dark.svg"),
+    },
+    "SITE_LOGO": {
+        "light": lambda request: static("admin/img/logo-light.svg"),  # Add your custom logo
+        "dark": lambda request: static("admin/img/logo-dark.svg"),
+    },
+    "SITE_SYMBOL": "directions_car",  # Material icon for cars
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": True,
+
+    "ENVIRONMENT": "apps.common.utils.utils.environment_callback",  # Optional: show environment badge
+
+    "DASHBOARD_CALLBACK": "apps.common.admin.dashboard_callback",  # Custom dashboard
+
     "LOGIN": {
-        "image": None,
-        "redirect_after": None,
+        "image": lambda request: static("admin/img/login-bg.jpg"),  # Custom login background
+        "redirect_after": lambda request: reverse_lazy("admin:index"),
     },
-    "STYLES": [],
-    "SCRIPTS": [],
+
+    "STYLES": [
+        lambda request: static("admin/css/custom-admin.css"),  # Your custom CSS
+    ],
+
+    "SCRIPTS": [
+        lambda request: static("admin/js/custom-admin.js"),  # Your custom JS
+    ],
+
     "COLORS": {
         "primary": {
-            "50": "250 245 255",
+            "50": "250 245 255",  # Lightest purple
             "100": "243 232 255",
             "200": "233 213 255",
             "300": "216 180 254",
             "400": "192 132 252",
-            "500": "168 85 247",
-            "600": "147 51 234",
+            "500": "168 85 247",  # Base purple
+            "600": "147 51 234",  # Primary action color
             "700": "126 34 206",
             "800": "107 33 168",
             "900": "88 28 135",
-            "950": "59 7 100",
+            "950": "59 7 100",  # Darkest purple
         },
     },
+
     "EXTENSIONS": {
         "modeltranslation": {
             "flags": {
@@ -368,9 +377,122 @@ UNFOLD = {
             },
         },
     },
+
     "SIDEBAR": {
         "show_search": True,
-        "show_all_applications": True,
+        "show_all_applications": False,  # We'll manually organize
+        "navigation": [
+            {
+                "title": "Dashboard",
+                "separator": False,
+                "collapsible": False,
+                "items": [
+                    {
+                        "title": "Overview",
+                        "icon": "dashboard",
+                        "link": reverse_lazy("admin:index"),
+                    },
+                ],
+            },
+            {
+                "title": "🚗 Vehicle Management",
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Cars",
+                        "icon": "directions_car",
+                        "link": reverse_lazy("admin:cars_car_changelist"),
+                        "badge": "apps.cars.admin.get_car_count",  # Dynamic count
+                    },
+                    {
+                        "title": "Listings",
+                        "icon": "receipt_long",
+                        "link": reverse_lazy("admin:cars_listing_changelist"),
+                        "badge": "apps.cars.admin.get_active_listings_count",
+                    },
+                    {
+                        "title": "Categories",
+                        "icon": "category",
+                        "link": reverse_lazy("admin:cars_carcategory_changelist"),
+                    },
+                    {
+                        "title": "Features",
+                        "icon": "star",
+                        "link": reverse_lazy("admin:cars_carfeature_changelist"),
+                    },
+                    {
+                        "title": "Favourites",
+                        "icon": "favorite",
+                        "link": reverse_lazy("admin:cars_favourite_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "👥 User Management",
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": "Users",
+                        "icon": "people",
+                        "link": reverse_lazy("admin:users_user_changelist"),
+                        "badge": "apps.users.admin.get_active_user_count",
+                    },
+                    {
+                        "title": "Groups",
+                        "icon": "group",
+                        "link": reverse_lazy("admin:auth_group_changelist"),
+                    },
+                ],
+            },
+            #
+            # {
+            #     "title": "🔧 System",
+            #     "separator": True,
+            #     "collapsible": True,
+            #     "items": [
+            #         {
+            #             "title": "Logs",
+            #             "icon": "description",
+            #             "link": reverse_lazy("admin:logs_log_changelist"),
+            #         },
+            #         {
+            #             "title": "Settings",
+            #             "icon": "settings",
+            #             "link": reverse_lazy("admin:common_setting_changelist"),
+            #         },
+            #     ],
+            # },
+        ],
     },
+
+    "TABS": [
+        {
+            "models": [
+                "cars.car",
+            ],
+            "items": [
+                {
+                    "title": "Vehicle Details",
+                    "link": reverse_lazy(
+                        "admin:cars_car_change",
+                        args=["{object_id}"]
+                    ),
+                    "permission": lambda request, obj=None: True,
+                },
+                {
+                    "title": "Listing",
+                    "link": reverse_lazy(
+                        "admin:cars_listing_change",
+                        args=["{object_id}"]
+                    ),
+                    "permission": lambda request, obj=None: (
+                            obj is not None and hasattr(obj, "listing")
+                    ),
+                },
+            ],
+        },
+    ]
 
 }

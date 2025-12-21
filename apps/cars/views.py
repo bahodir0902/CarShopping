@@ -2,7 +2,7 @@ import logging
 from django.db import models
 from django.db.models import Q, F, Prefetch
 from django.contrib.postgres.search import TrigramSimilarity
-from django.utils import timezone
+from django.utils import timezone, choices
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -22,6 +22,7 @@ from apps.cars.models import (
     ListingStatus,
     Favourite,
 )
+from apps.cars.models.car import FuelType, TransmissionType, DriveType, Condition
 from apps.cars.serializers import (
     CarCategorySerializer,
     CarFeatureSerializer,
@@ -50,10 +51,10 @@ class CarFilter(django_filters.FilterSet):
     price_max = django_filters.NumberFilter(field_name="price", lookup_expr="lte")
     mileage_min = django_filters.NumberFilter(field_name="mileage", lookup_expr="gte")
     mileage_max = django_filters.NumberFilter(field_name="mileage", lookup_expr="lte")
-    fuel_type = django_filters.ChoiceFilter(choices=Car.FuelType.choices)
-    transmission = django_filters.ChoiceFilter(choices=Car.TransmissionType.choices)
-    drive_type = django_filters.ChoiceFilter(choices=Car.DriveType.choices)
-    condition = django_filters.ChoiceFilter(choices=Car.Condition.choices)
+    fuel_type = django_filters.ChoiceFilter(choices=FuelType.choices)
+    transmission = django_filters.ChoiceFilter(choices=TransmissionType.choices)
+    drive_type = django_filters.ChoiceFilter(choices=DriveType.choices)
+    condition = django_filters.ChoiceFilter(choices=Condition.choices)
     category = django_filters.UUIDFilter(field_name="category__id")
     category_slug = django_filters.CharFilter(field_name="category__slug")
     torque_min = django_filters.NumberFilter(field_name="torque", lookup_expr="gte")
@@ -103,7 +104,9 @@ class CarFilter(django_filters.FilterSet):
 
 @extend_schema(tags=["Cars"])
 class CarViewSet(viewsets.ModelViewSet):
-    queryset = Car.objects.select_related("category", "seller").prefetch_related(
+    queryset = Car.objects.select_related(
+        "category", "seller", "listing"
+    ).prefetch_related(
         "photos", "features"
     ).all()
     permission_classes = [AllowAny]
@@ -130,16 +133,18 @@ class CarViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         
+        # Always filter by listing status
         # Only show cars with published listings (unless it's the owner)
-        if self.action == "list":
-            user = self.request.user
-            if user.is_authenticated:
-                # Show user's own cars regardless of status
-                queryset = queryset.filter(
-                    Q(listing__status=ListingStatus.PUBLISHED) | Q(seller=user)
-                ).distinct()
-            else:
-                queryset = queryset.filter(listing__status=ListingStatus.PUBLISHED).distinct()
+        user = self.request.user
+        if user.is_authenticated:
+            # Show user's own cars regardless of status, OR published listings
+            # This allows owners to see their drafts, but others only see published
+            queryset = queryset.filter(
+                Q(listing__status=ListingStatus.PUBLISHED) | Q(seller=user)
+            ).distinct()
+        else:
+            # Anonymous users only see published listings
+            queryset = queryset.filter(listing__status=ListingStatus.PUBLISHED).distinct()
         
         # Apply search with trigram similarity if search query exists
         search_query = self.request.query_params.get("search", None)
@@ -157,11 +162,49 @@ class CarViewSet(viewsets.ModelViewSet):
         
         return queryset
 
+    def get_object(self):
+        """Override to allow owners to see their own non-published listings"""
+        # Use base queryset (without filtering) to get the object
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        filter_kwargs = {self.lookup_field: self.kwargs[lookup_url_kwarg]}
+        
+        # Get from base queryset (without listing status filter)
+        obj = Car.objects.select_related(
+            "category", "seller", "listing"
+        ).prefetch_related(
+            "photos", "features"
+        ).get(**filter_kwargs)
+        
+        # Check permissions
+        user = self.request.user
+        
+        # Owner can always see their own cars
+        if user.is_authenticated and obj.seller == user:
+            return obj
+        
+        # For non-owners, check if listing is published
+        try:
+            if obj.listing.status != ListingStatus.PUBLISHED:
+                from rest_framework.exceptions import PermissionDenied
+                raise PermissionDenied("This listing is not available.")
+        except Listing.DoesNotExist:
+            # Car without listing - only owner can see
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("This listing is not available.")
+        
+        return obj
+
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
-        # Increment views count
-        Car.objects.filter(pk=instance.pk).update(views_count=F("views_count") + 1)
-        instance.refresh_from_db()
+        
+        # Increment views count only for published listings
+        try:
+            if instance.listing.status == ListingStatus.PUBLISHED:
+                Car.objects.filter(pk=instance.pk).update(views_count=F("views_count") + 1)
+                instance.refresh_from_db()
+        except Listing.DoesNotExist:
+            pass
+        
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
 
@@ -203,9 +246,15 @@ class CarViewSet(viewsets.ModelViewSet):
     def latest(self, request):
         """Get latest published cars (for homepage)"""
         limit = int(request.query_params.get("limit", 8))
-        cars = self.get_queryset().filter(
-            listing__status=ListingStatus.PUBLISHED
-        )[:limit]
+        # For latest, we want ONLY published listings (not user's drafts)
+        cars = Car.objects.select_related(
+            "category", "seller", "listing"
+        ).prefetch_related(
+            "photos", "features"
+        ).filter(
+            listing__status=ListingStatus.PUBLISHED,
+            listing__isnull=False
+        ).order_by("-created_at")[:limit]
         serializer = self.get_serializer(cars, many=True, context={"request": request})
         return Response(serializer.data)
 
