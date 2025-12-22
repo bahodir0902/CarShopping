@@ -37,6 +37,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://13.53.73.97",
     "http://13.53.73.97:8013",
+    "http://13.53.73.97:8009",
     "https://carshop-ivory.vercel.app",
     config("DOMAIN_URL", default="http://localhost:8000"),
     config("FRONTEND_URL", default="http://localhost:5173"),
@@ -47,6 +48,7 @@ CSRF_TRUSTED_ORIGINS = [
     "http://localhost:5173",
     "http://13.53.73.97",
     "http://13.53.73.97:8013",
+    "http://13.53.73.97:8009",
     config("DOMAIN_URL", default="http://localhost:8000"),
     config("FRONTEND_URL", default="http://localhost:5173"),
 ]
@@ -494,3 +496,15 @@ UNFOLD = {
     ]
 
 }
+
+
+from django.http import HttpRequest
+_original_get_host = HttpRequest.get_host
+
+def get_host_with_port(self):
+    host = _original_get_host(self)
+    if ":" not in host:
+        host = f"{host}:8009"
+    return host
+
+HttpRequest.get_host = get_host_with_port

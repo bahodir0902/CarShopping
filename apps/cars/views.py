@@ -1,3 +1,4 @@
+# apps/cars/views.py
 import logging
 from django.db import models
 from django.db.models import Q, F, Prefetch
@@ -12,7 +13,6 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from django_filters import rest_framework as django_filters
-
 from apps.cars.models import (
     Car,
     CarCategory,
@@ -132,7 +132,7 @@ class CarViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        
+
         # Always filter by listing status
         # Only show cars with published listings (unless it's the owner)
         user = self.request.user
@@ -145,7 +145,7 @@ class CarViewSet(viewsets.ModelViewSet):
         else:
             # Anonymous users only see published listings
             queryset = queryset.filter(listing__status=ListingStatus.PUBLISHED).distinct()
-        
+
         # Apply search with trigram similarity if search query exists
         search_query = self.request.query_params.get("search", None)
         if search_query:
@@ -159,7 +159,7 @@ class CarViewSet(viewsets.ModelViewSet):
                 Q(model__icontains=search_query) |
                 Q(description__icontains=search_query)
             ).order_by("-similarity", "-created_at")
-        
+
         return queryset
 
     def get_object(self):
@@ -167,21 +167,21 @@ class CarViewSet(viewsets.ModelViewSet):
         # Use base queryset (without filtering) to get the object
         lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
         filter_kwargs = {self.lookup_field: self.kwargs[lookup_url_kwarg]}
-        
+
         # Get from base queryset (without listing status filter)
         obj = Car.objects.select_related(
             "category", "seller", "listing"
         ).prefetch_related(
             "photos", "features"
         ).get(**filter_kwargs)
-        
+
         # Check permissions
         user = self.request.user
-        
+
         # Owner can always see their own cars
         if user.is_authenticated and obj.seller == user:
             return obj
-        
+
         # For non-owners, check if listing is published
         try:
             if obj.listing.status != ListingStatus.PUBLISHED:
@@ -191,12 +191,12 @@ class CarViewSet(viewsets.ModelViewSet):
             # Car without listing - only owner can see
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied("This listing is not available.")
-        
+
         return obj
 
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
-        
+
         # Increment views count only for published listings
         try:
             if instance.listing.status == ListingStatus.PUBLISHED:
@@ -204,7 +204,7 @@ class CarViewSet(viewsets.ModelViewSet):
                 instance.refresh_from_db()
         except Listing.DoesNotExist:
             pass
-        
+
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
 
@@ -217,6 +217,21 @@ class CarViewSet(viewsets.ModelViewSet):
             CarDetailSerializer(car, context={"request": request}).data,
             status=status.HTTP_201_CREATED
         )
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+
+        if getattr(instance, '_prefetched_objects_cache', None):
+            # If 'prefetch_related' has been applied to a queryset, we need to
+            # forcibly invalidate the prefetch cache on the instance.
+            instance._prefetched_objects_cache = {}
+
+        detail_serializer = CarDetailSerializer(instance, context={'request': request})
+        return Response(detail_serializer.data)
 
     @action(detail=True, methods=["post"], permission_classes=[IsAuthenticated])
     def toggle_favourite(self, request, pk=None):
@@ -349,7 +364,7 @@ class ListingViewSet(viewsets.ModelViewSet):
         queryset = self.get_queryset()
         if status_filter:
             queryset = queryset.filter(status=status_filter)
-        
+
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.get_serializer(page, many=True)

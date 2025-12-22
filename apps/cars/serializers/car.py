@@ -1,3 +1,4 @@
+# apps/cars/serializers/car.py
 from rest_framework import serializers
 
 from apps.cars.models import Car, CarCategory, CarFeature
@@ -11,6 +12,7 @@ class CarListSerializer(serializers.ModelSerializer):
     category = serializers.StringRelatedField()
     primary_photo = serializers.SerializerMethodField()
     seller_name = serializers.SerializerMethodField()
+    seller_id = serializers.IntegerField(source="seller.id", read_only=True)
     is_favourited = serializers.SerializerMethodField()
 
     class Meta:
@@ -29,6 +31,7 @@ class CarListSerializer(serializers.ModelSerializer):
             "transmission",
             "primary_photo",
             "seller_name",
+            'seller_id',
             "is_favourited",
             "views_count",
             "created_at",
@@ -66,6 +69,7 @@ class CarDetailSerializer(serializers.ModelSerializer):
     photos = CarPhotoSerializer(many=True, read_only=True)
     features = CarFeatureSerializer(many=True, read_only=True)
     seller_name = serializers.SerializerMethodField()
+    seller_id = serializers.IntegerField(source="seller.id", read_only=True)
     seller_email = serializers.SerializerMethodField()
     seller_phone = serializers.SerializerMethodField()
     is_favourited = serializers.SerializerMethodField()
@@ -99,6 +103,7 @@ class CarDetailSerializer(serializers.ModelSerializer):
             "features",
             "photos",
             "seller_name",
+            'seller_id',
             "seller_email",
             "seller_phone",
             "is_favourited",
@@ -197,6 +202,11 @@ class CarCreateSerializer(serializers.ModelSerializer):
             "price": {"required": True},
             "description": {"required": True},
             "mileage": {"required": True},
+            'photos': {'write_only': True},
+            'feature_ids': {'write_only': True},
+            'custom_features': {'write_only': True},
+            'contact_phone': {'write_only': True},
+            'contact_email': {'write_only': True},
         }
 
     def create(self, validated_data):
@@ -299,6 +309,11 @@ class CarUpdateSerializer(serializers.ModelSerializer):
             "custom_features",
             "photos",
         ]
+        extra_kwargs = {
+            'photos': {'write_only': True},
+            'feature_ids': {'write_only': True},
+            'custom_features': {'write_only': True},
+        }
 
     def update(self, instance, validated_data):
         photos_data = validated_data.pop("photos", None)

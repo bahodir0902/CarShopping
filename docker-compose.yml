@@ -34,6 +34,8 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./staticfiles:/app/staticfiles
+      - ./media:/app/media
+
 
   worker:
     build:
