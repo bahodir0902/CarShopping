@@ -1,1058 +1,1051 @@
+# 🚗 Online Car Shopping Platform
 
-## 🔐 Auth Task Backend
-
-> A production-grade authentication and authorization service built with Django REST Framework, PostgreSQL, Redis, and Celery.
+> A production-grade, full-stack car marketplace application with enterprise-level authentication, advanced search capabilities, and comprehensive vehicle management.
 
 [![Python](https://img.shields.io/badge/Python-3.13-blue.svg)](https://www.python.org/)
-[![Django](https://img.shields.io/badge/Django-5.2-green.svg)](https://www.djangoproject.com/)
-[![DRF](https://img.shields.io/badge/DRF-3.x-red.svg)](https://www.django-rest-framework.org/)
+[![Django](https://img.shields.io/badge/Django-6.0-green.svg)](https://www.djangoproject.com/)
+[![React](https://img.shields.io/badge/React-18-blue.svg)](https://reactjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue.svg)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue.svg)](https://www.postgresql.org/)
-[![Redis](https://img.shields.io/badge/Redis-Latest-red.svg)](https://redis.io/)
 
+## 🌐 Live Deployment
 
-
-## 🌐 Live Website
-
-* **Swagger (API docs):** [http://13.53.73.97:8009/](http://13.53.73.97:8009/)
-* **Admin panel:** [http://13.53.73.97:8009/admin](http://13.53.73.97:8009/admin)
-
-## Video Overview
-
-### Authentication System Overview
-
-[Watch the Demo](https://youtu.be/oWUvEWSYCeE)
-
-This comprehensive video demonstration provides an in-depth walkthrough of the complete authentication system. The presentation covers the entire authentication lifecycle, including user registration workflows, email verification processes, multi-factor authentication (MFA) implementation, password recovery mechanisms, email change procedures, and additional security features. The demonstration illustrates each flow through live examples, showcasing the system's robustness and security architecture.
-
-### Authorization System Overview
-
-[Watch the Demo](https://youtu.be/TLRYm7g2qtY)
-
-This detailed demonstration presents a complete overview of the Role-Based Access Control (RBAC) authorization system. The video provides comprehensive coverage of access rule configuration, permission models, and their practical application. Through live demonstrations, the presentation illustrates how different user roles interact with resources, showcasing the granular permission system and its enforcement mechanisms across various API endpoints.
-
-## 📋 Overview
-
-A comprehensive authentication and authorization backend service featuring JWT-based authentication, multi-factor authentication (MFA), role-based access control (RBAC), and production-ready security features. Perfect for modern web applications requiring robust user management and fine-grained permissions.
-
-### 🔎 Authorization at a Glance (Outcomes Matrix)
-
-| Role    | List           | Retrieve             | Create | Update                   | Delete                   |
-| ------- | -------------- | -------------------- | ------ | ------------------------ | ------------------------ |
-| guest   | 401            | 401                  | 401    | 401                      | 401                      |
-| user    | 200 (own only) | 200 own / 404 others | 201    | 200 own / 404 others     | 204 own / 404 others     |
-| manager | 200 (all)      | 200 any              | 201    | 200 own / **403** others | 204 own / **403** others |
-| admin   | 200 (all)      | 200 any              | 201    | 200 any                  | 204 any                  |
-
-### 🔑 Authorization Model (Summary)
-
-**Resource** (`code`, `name`, `description`) — registry of protected resources (e.g., `"orders"`).
-
-**AccessRule** (`role`, `resource`, `read_own`, `read_all`, `create`, `update_own`, `update_all`, `delete_own`, `delete_all`) — grants actions for a role on a resource.
-
-**Orders** Demo Model to demonstrate the access rules.
-
-Its view declare `access_resource = "orders"`.
-`HasResourcePermission` looks up the user's `AccessRule` for that resource and enforces:
-
-* **List/Retrieve** → `read_all` or `read_own` (+ owner check for object routes)
-* **Create** → `create`
-* **Update** → `update_all` or `update_own` (+ owner check)
-* **Delete** → `delete_all` or `delete_own` (+ owner check)
-
-Admins bypass checks.
-
-* When only `read_own` is granted, the queryset is scoped to the user's own records ⇒ other users' objects are invisible (**404**).
-* When `read_all` is granted but `update_all`/`delete_all` are **False**, non-owners can be read but not modified ⇒ **403** on write.
-
-### ✨ Key Features
-
-**Authentication Layer**
-
-* 🎫 Custom JWT implementation (Access + Refresh tokens)
-* 🔄 Automatic refresh token rotation with blacklisting
-* 📧 Email/Password authentication
-* 🔐 Multi-Factor Authentication (MFA/OTP)
-* 🔑 Password reset and email change flows
-* 📨 User invitation system
-* 🚪 Logout and logout-all-devices support
-
-**Authorization Layer**
-
-* 👥 Role-Based Access Control (RBAC)
-* 📊 Resource and Rule management
-* 🎯 Granular permissions (read_own, read_all, create, update_own, update_all, delete_own, delete_all)
-* 🛡️ DRF permission classes with action mapping
-
-**Developer Experience**
-
-* 📚 Interactive Swagger/OpenAPI documentation
-* 🐳 Docker Compose setup
-* CI/CD ready workflows
-* 📬 Asynchronous email delivery via Celery
-* ⚡ Redis caching layer
-* 🧪 Comprehensive pytest test suite
-* 🚦 Rate limiting on sensitive endpoints
+- **Backend API**: [http://13.53.73.97:8009](http://13.53.73.97:8009)
+- **Frontend App**: [http://13.53.73.97:8013](http://13.53.73.97:8013)
+- **Admin Panel**: [http://13.53.73.97:8009/admin](http://13.53.73.97:8009/admin)
 
 ---
 
-## 🏗️ Architecture
+## 📋 Table of Contents
 
-### System Components
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                         Client Layer                        │
-├─────────────────────────────────────────────────────────────┤
-│  Frontend App  │  Mobile App  │  Third-party Services       │
-└────────────┬────────────────────────────────────────────────┘
-             │
-             ▼
-┌─────────────────────────────────────────────────────────────┐
-│                      API Gateway Layer                      │
-├─────────────────────────────────────────────────────────────┤
-│  Django REST Framework + Swagger UI                         │
-│  • Authentication Endpoints                                 │
-│  • User Management Endpoints                                │
-│  • RBAC Administration Endpoints                            │
-└────────────┬────────────────────────────────────────────────┘
-             │
-             ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    Business Logic Layer                     │
-├─────────────────────────────────────────────────────────────┤
-│  JWT Handler  │  OTP Service  │  RBAC Permission Engine     │
-└────────────┬────────────────────────────────────────────────┘
-             │
-             ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     Data & Cache Layer                      │
-├──────────────────────────┬──────────────────────────────────┤
-│  PostgreSQL              │  Redis                           │
-│  • User data             │  • OTP codes                     │
-│  • Tokens                │  • Session cache                 │
-│  • RBAC rules            │  • Celery broker                 │
-└──────────────────────────┴──────────────────────────────────┘
-             │
-             ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    Background Jobs Layer                    │
-├─────────────────────────────────────────────────────────────┤
-│  Celery Workers                                             │
-│  • Email delivery                                           │
-│  • OTP generation                                           │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Authentication Flow
-
-**JWT Token Lifecycle**
-
-* Access Token: 15 minutes lifespan
-* Refresh Token: 7 days lifespan
-* Automatic rotation on refresh with old token blacklisting
-
-**MFA/OTP Security**
-
-* Time-limited codes stored in Redis
-* Hashed storage for security
-* Maximum attempt counter
-* Automatic expiration
+- [Overview](#-overview)
+- [Backend Architecture](#-backend-architecture)
+- [Frontend Architecture](#-frontend-architecture)
+- [Key Features](#-key-features)
+- [Tech Stack](#-tech-stack)
+- [Security Features](#-security-features)
+- [Performance Optimizations](#-performance-optimizations)
+- [DevOps & Deployment](#-devops--deployment)
+- [API Documentation](#-api-documentation)
 
 ---
 
-## 🛠️ Tech Stack
+## 🎯 Overview
 
-| Category           | Technology            | Purpose                    |
-| ------------------ | --------------------- | -------------------------- |
-| **Core**           | Python 3.13           | Runtime environment        |
-|                    | Django 5.2.7          | Web framework              |
-|                    | Django REST Framework | API development            |
-| **Database**       | PostgreSQL 16         | Primary data store         |
-| **Cache & Queue**  | Redis                 | Caching & message broker   |
-|                    | django-redis          | Django Redis integration   |
-|                    | Celery                | Asynchronous task queue    |
-| **Authentication** | PyJWT                 | JWT token handling         |
-| **Documentation**  | drf-spectacular       | OpenAPI/Swagger generation |
-| **Utilities**      | CORS Headers          | Cross-origin support       |
-|                    | Whitenoise            | Static file serving        |
-| **Testing**        | pytest                | Test framework             |
+A comprehensive car marketplace platform featuring:
+- 🔐 **Enterprise-grade authentication** with JWT, MFA, and Redis-backed OTP
+- 🚙 **Advanced vehicle management** with 30+ technical specifications
+- 🔍 **Intelligent search** using PostgreSQL trigram similarity
+- 💖 **User engagement** through favourites and personalized listings
+- 📱 **Responsive design** optimized for all devices
+- 🎨 **Beautiful admin interface** powered by Django Unfold
+- 🚀 **Production-ready** with Docker, CI/CD, and VPS deployment
 
 ---
 
-## 📁 Project Structure
+## 🏗️ Backend Architecture
 
+### Core Technologies
+
+```python
+# Django 6.0 (Latest) with Python 3.13
+# Django REST Framework 3.16.1
+# PostgreSQL 16 with pg_trgm extension
+# Redis 7 for caching & OTP storage
+# Celery 5.5.3 for async tasks
+# Gunicorn 23.0.0 for production server
 ```
-auth-task-backend/
-│
-├── core/                           # Project configuration
-│   ├── settings.py                 # Main settings (JWT, Celery, Redis)
-│   ├── settings_test.py            # Test environment settings
-│   ├── urls.py                     # Root URL configuration
-│   └── celery.py                   # Celery application setup
-│
-├── apps/                           # Application modules
-│   │
-│   ├── users/                      # User management
-│   │   ├── auth/                   # JWT & OTP implementation
-│   │   ├── models/                 # User, Profile, Token models
-│   │   ├── serializers/            # DRF serializers
-│   │   ├── views/                  # API views
-│   │   ├── service/                # Business logic & Celery tasks
-│   │   └── signals/                # Django signals
-│   │
-│   ├── accesses/                   # Authorization (RBAC) — resources & access rules
-│   │   ├── models.py               # Resource & AccessRule models
-│   │   ├── permissions.py          # Custom DRF permissions
-│   │   ├── serializers.py          # RBAC serializers
-│   │   └── views.py                # RBAC management views
-│   │
-│   └── demo/                       # Temporary demo app
-│       ├── models.py               # Order model (demo of desired task)
-│       ├── serializers.py          # OrderSerializer
-│       └── views.py                # OrdersViewSet to showcase RBAC behavior
-│
-├── tests/                          # Test suite
-│   └── users/                      # User app tests
-│
-├── docs/                           # Documentation
-│   └── images/                     # Screenshots & diagrams
-│
-├── Dockerfile                      # Container definition
-├── docker-compose.yml              # Multi-container orchestration
-├── entrypoint.sh                   # Container startup script
-├── requirements.txt                # Python dependencies
-└── README.md                       # This file
+
+### 🔐 Authentication System
+
+#### **JWT Token Management**
+- ✅ Custom JWT implementation with `PyJWT`
+- ✅ Dual-token system (Access: 15 days, Refresh: 60 days)
+- ✅ Automatic token rotation with blacklisting
+- ✅ UUID-based JTI for unique token identification
+- ✅ Redis-backed token blacklist for instant revocation
+- ✅ Issued token tracking with expiration management
+
+```python
+# Key Features:
+JWT_SECRET = SECRET_KEY
+JWT_ALGORITHM = "HS256"
+JWT_ACCESS_LIFETIME = timedelta(days=15)
+JWT_REFRESH_LIFETIME = timedelta(days=60)
+JWT_REFRESH_ROTATE = True  # Auto-rotate on refresh
 ```
+
+#### **Multi-Factor Authentication (MFA)**
+- ✅ OTP generation with cryptographic hashing
+- ✅ Redis-based OTP storage with TTL (5 minutes)
+- ✅ Maximum attempt counter (5 attempts)
+- ✅ Automatic code expiration
+- ✅ Beautiful email templates (HTML + plain text)
+
+```python
+# OTP Implementation:
+OTP_LEN = 6
+TTL_SECONDS = 300
+MAX_ATTEMPTS = 5
+# Stored in Redis with automatic cleanup
+```
+
+#### **Email Verification Flows**
+1. **Registration Flow**
+   - User submits registration → OTP sent to email
+   - User verifies OTP → Account activated + Auto-login
+
+2. **Login Flow**
+   - Standard: Email + Password → Instant login
+   - MFA Enabled: Email + Password → OTP sent → Verify OTP → Login
+
+3. **Password Reset Flow**
+   - Request reset → OTP sent → Verify OTP → UID/Token generated → New password set
+
+4. **Email Change Flow**
+   - Request change → OTP sent to NEW email → Verify → Email updated
+
+5. **Invitation System**
+   - Admin creates user → Invitation email with UID/Token link
+   - User sets initial password → Account activated
+
+#### **Session Management**
+- ✅ Logout single device (blacklists access + refresh tokens)
+- ✅ Logout all devices (revokes all refresh tokens)
+- ✅ Automatic token cleanup on account deletion
+
+### 🚗 Vehicle Management System
+
+#### **Car Model** (30+ Fields)
+```python
+# Basic Information
+- make, model, year
+- category (ForeignKey to CarCategory)
+- condition (Excellent, Very Good, Good, Fair, Poor)
+- price, currency
+- description
+
+# Technical Specifications
+- mileage (kilometers)
+- fuel_type (Gasoline, Diesel, Electric, Hybrid, etc.)
+- transmission (Manual, Automatic, CVT, Semi-Automatic)
+- drive_type (FWD, RWD, AWD, 4WD)
+- engine_size, horsepower, torque, cylinders
+
+# Physical Attributes
+- seats, doors, color
+- vin (Vehicle Identification Number)
+- registration_number
+
+# Features & Amenities (ManyToMany)
+- Built-in features (system-defined)
+- Custom features (user-created)
+
+# Metadata
+- views_count (tracking)
+- is_featured (highlighting)
+- seller (ForeignKey to User)
+- photos (OneToMany with CarPhoto)
+```
+
+#### **Advanced Search & Filtering**
+
+**PostgreSQL Trigram Similarity**
+```python
+# Enabled pg_trgm extension
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+# Search with similarity scoring
+queryset.annotate(
+    similarity=TrigramSimilarity("make", query) +
+               TrigramSimilarity("model", query) +
+               TrigramSimilarity("description", query)
+).filter(
+    Q(similarity__gt=0.1) | Q(make__icontains=query) | ...
+).order_by("-similarity", "-created_at")
+```
+
+**Comprehensive Filters** (django-filter)
+- ✅ Make/Model (case-insensitive contains)
+- ✅ Year range (min/max)
+- ✅ Price range (min/max)
+- ✅ Mileage range (min/max)
+- ✅ Fuel type, Transmission, Drive type
+- ✅ Condition
+- ✅ Category (by ID or slug)
+- ✅ Torque, Horsepower, Engine size ranges
+- ✅ Seats range
+- ✅ Color search
+- ✅ Features (by ID)
+- ✅ Seller (by ID)
+- ✅ Is Featured flag
+
+**Ordering Options**
+- Price (ascending/descending)
+- Year (newest/oldest)
+- Mileage (lowest/highest)
+- Created date (newest/oldest)
+- Views count (most/least viewed)
+
+#### **Listing Management**
+```python
+# Listing Status Flow
+DRAFT → PUBLISHED → SOLD | DISABLED
+
+# Features:
+- Automatic timestamp tracking (published_at, sold_at)
+- Override contact information (phone, email)
+- Only published listings visible to public
+- Owners can see their draft listings
+```
+
+#### **Photo Management**
+- ✅ Multiple photos per car
+- ✅ Primary photo designation (automatic enforcement)
+- ✅ Manual ordering capability
+- ✅ Validation: JPG, JPEG, PNG, WEBP (max 8MB)
+- ✅ **Django Cleanup**: Automatic deletion of orphaned files
+- ✅ Unique file paths with timestamps + UUID
+
+```python
+# Automatic file cleanup on model deletion/update
+INSTALLED_APPS = [
+    'django_cleanup.apps.CleanupConfig',  # Must be last
+]
+```
+
+#### **Categories & Features**
+- ✅ Pre-defined categories with icons/emojis
+- ✅ Built-in features (system-managed)
+- ✅ Custom features (user-created with slug generation)
+- ✅ Feature usage tracking
+
+#### **Favourites System**
+- ✅ User can favourite multiple cars
+- ✅ Toggle favourite status
+- ✅ Unique constraint (user + car)
+- ✅ Optimized queries with indexes
+
+### 👥 User Management
+
+#### **User Model**
+```python
+# Custom User with AbstractUser
+- email (unique, used as USERNAME_FIELD)
+- first_name, last_name, middle_name
+- email_verified (email confirmation)
+- must_set_password (invitation flag)
+- mfa_enabled (2FA toggle)
+- role (Guest, User, Manager, Admin)
+- is_active (soft delete)
+```
+
+#### **User Profile**
+- ✅ One-to-one with User
+- ✅ Profile photo upload with validation
+- ✅ Birth date, Phone number (unique when set)
+- ✅ Interface language preference
+- ✅ Auto-created via Django signals
+
+#### **Rate Limiting**
+```python
+# Throttle sensitive endpoints
+"anon": "20/min",
+"user": "50/min",
+"auth_login": "10/min",
+"auth_verify_registration": "6/min",
+"auth_verify_password_reset": "6/min",
+```
+
+### 📊 Admin Interface - Django Unfold
+
+#### **Stunning Visual Design**
+- ✅ Custom purple gradient theme
+- ✅ Material Design icons
+- ✅ Dashboard with live statistics
+- ✅ Organized sidebar navigation
+- ✅ Search in sidebar
+- ✅ Dark mode support
+- ✅ Custom login background
+
+#### **Enhanced Car Admin**
+```python
+# Custom displays with HTML formatting
+- car_showcase (photo + make/model + year)
+- price_display (colored based on value)
+- specs_summary (fuel type, transmission, mileage badges)
+- condition_badge (color-coded)
+- engagement_metrics (views + favourites)
+- seller_info (avatar + name)
+- status_indicators (featured, listing status, photo count)
+
+# Bulk Actions
+- Mark as featured / Remove featured
+- Reset view count
+```
+
+#### **User Admin**
+```python
+# Advanced user management
+- user_card (photo + name + ID)
+- email_with_verification (verified indicator)
+- role_badge (colored by role)
+- status_indicators (active, MFA, password status)
+- last_login_display (human-readable)
+
+# Custom User Creation
+- Let user set password (invitation email)
+- OR Admin sets password directly
+- Beautiful password setup form
+```
+
+#### **Listing Admin**
+```python
+# Listing management
+- listing_showcase (car photo + details)
+- status_badge (gradient badges)
+- seller_card (avatar + info)
+- dates_timeline (created, published, sold)
+- contact_info (phone, email overrides)
+
+# Bulk Actions
+- Publish listings
+- Mark as sold
+- Disable listings
+- Revert to draft
+```
+
+#### **Dynamic Badges**
+- ✅ Active user count in sidebar
+- ✅ Total cars count
+- ✅ Active listings count (published)
+- ✅ Environment indicator (Dev/Staging/Prod)
+
+### 📧 Email System - Celery + Redis
+
+#### **Beautiful Email Templates**
+- ✅ HTML emails with gradient headers
+- ✅ Responsive design
+- ✅ Plain text fallback
+- ✅ Branded with logo/colors
+- ✅ Russian language support
+
+**Email Types:**
+1. **Registration Verification** (Purple gradient)
+2. **Password Reset** (Orange/Red gradient)
+3. **Email Change** (Cyan/Blue gradient)
+4. **Invitation** (Green gradient)
+5. **MFA/OTP Code** (Purple gradient)
+
+#### **Async Processing**
+```python
+# Celery worker with Redis broker
+CELERY_BROKER_URL = redis://redis:6379/0
+CELERY_RESULT_BACKEND = redis://redis:6379/0
+
+# Features:
+- Task retries (max 3 attempts)
+- Exponential backoff
+- Structured logging
+```
+
+### 🗄️ Database Design
+
+#### **Optimizations**
+```python
+# Indexes on frequently queried fields
+Car:
+  - (make, model)
+  - year, price, mileage
+  - fuel_type, condition, category, seller
+
+Favourite:
+  - user_id, car_id
+  - Unique constraint: (user, car)
+
+Listing:
+  - status, seller, published_at
+
+User:
+  - (role, is_active)
+  - (email, first_name, last_name)
+```
+
+#### **Caching Strategy**
+```python
+# Django Redis Cache
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://redis:6379/2",
+    }
+}
+
+# Use cases:
+- OTP storage (TTL-based)
+- Token blacklist
+- Session data
+```
+
+### 📝 Logging System
+
+#### **Database Logger**
+```python
+# Custom handler logs to database
+class DatabaseHandler(logging.Handler):
+    # Stores: timestamp, level, logger_name, message, 
+    #         pathname, line_no, exception
+    
+# Log levels:
+- INFO: App events, user actions
+- WARNING: Client errors (400s)
+- ERROR: Server errors (500s)
+```
+
+#### **Multi-destination Logging**
+- Console (WARNING+)
+- File (INFO+): `app.log`
+- Database (INFO+): `Logs` table
+- Structured JSON format
+
+### 🛠️ Development Tools
+
+#### **Code Quality**
+```python
+# Pre-commit hooks
+- black (code formatting, line-length=100)
+- isort (import sorting)
+- flake8 (linting)
+- trailing whitespace removal
+- end-of-file fixer
+```
+
+#### **Testing**
+```python
+# pytest + pytest-django
+- Authentication tests (login, MFA, tokens)
+- Registration flow tests
+- Password reset tests
+- Email change tests
+- Profile management tests
+- Account deletion tests
+- Throttling tests
+
+# Test configuration
+- SQLite in-memory database
+- Local memory cache
+- Celery eager mode (synchronous)
+- Email backend: locmem
+```
+
+### 📚 API Documentation
+
+#### **drf-spectacular**
+- ✅ OpenAPI 3.0 schema
+- ✅ Interactive Swagger UI at `/`
+- ✅ Schema endpoint at `/schema/`
+- ✅ Automatic endpoint documentation
+- ✅ Request/response examples
+- ✅ Bearer token authentication
+
+**Features:**
+- Persistent authorization
+- Organized by tags (Auth, User, Cars, Categories, Features, Listings, Favourites)
+- Security schemes configuration
 
 ---
 
-## 🚀 Quick Start
+## 💻 Frontend Architecture
 
-### Prerequisites
+### Core Technologies
 
-* Docker & Docker Compose (recommended)
-* Python 3.13+ (for local development)
-* PostgreSQL 16+ (if running locally)
-* Redis (if running locally)
-
-### Option A: Docker Compose (Recommended)
-
-**Step 1: Configure Environment**
-
-Create a `.env` file in the project root:
-
-```bash
-# Django Configuration
-SECRET_KEY=your-secret-key-change-in-production
-DEBUG=1
-DOMAIN_URL=http://localhost:8010
-FRONTEND_URL=http://localhost:5173
-
-# Database Configuration
-DB_NAME=appdb
-DB_USER=appuser
-DB_PASSWORD=apppass
-DB_HOST=host.docker.internal
-DB_PORT=5432
-
-# Redis Configuration
-REDIS_HOST=redis
-REDIS_PORT=6379
-
-# Email Configuration (SMTP)
-EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_USE_TLS=True
-EMAIL_HOST_USER=your-email@gmail.com
-EMAIL_HOST_PASSWORD=your-app-password
-
-# OTP Configuration
-OTP_LEN=6
-TTL_SECONDS=300
-MAX_ATTEMPTS=5
-
-# Superuser Bootstrap
-CREATE_SUPERUSER=1
-DJANGO_SUPERUSER_EMAIL=admin@admin.com
-DJANGO_SUPERUSER_PASSWORD=securepassword123
-DJANGO_SUPERUSER_FIRST_NAME=Admin
+```typescript
+// React 18 with TypeScript
+// React Router v6 (client-side routing)
+// Tailwind CSS (utility-first styling)
+// Radix UI (accessible components)
+// Axios (HTTP client)
+// Lucide React (icons)
 ```
 
-**Step 2: Launch Services**
+### 🎨 Pages & Routes
 
-```bash
-docker compose up --build
+#### **Public Pages**
+1. **Home Page** (`/`)
+   - Hero section with search
+   - Featured cars showcase
+   - Latest listings grid
+   - Category browsing
+
+2. **Search Page** (`/search`)
+   - Advanced filtering sidebar
+   - Real-time filter application
+   - Sorting options
+   - Results grid with pagination
+
+3. **Cars Listing** (`/cars`)
+   - All published cars
+   - Filter by category
+   - Price/year/mileage filters
+
+4. **Car Detail** (`/car/:id`)
+   - Full car specifications
+   - Photo gallery
+   - Seller contact info
+   - Favourite toggle
+   - Similar cars suggestions
+
+#### **Authentication Pages**
+1. **Auth Page** (`/auth/:mode`)
+   - Animated sliding panel design
+   - Sign In form
+   - Sign Up form
+   - Smooth transitions
+
+2. **Verify Registration** (`/auth/verify-registration`)
+   - 6-digit OTP input
+   - Beautiful OTP component
+   - Auto-focus behavior
+
+3. **Verify MFA** (`/auth/verify-mfa`)
+   - 2FA code verification
+   - Session state management
+
+4. **Forgot Password** (`/auth/forgot-password`)
+   - Email input
+   - Code request
+
+5. **Verify Password Reset** (`/auth/verify-password-reset`)
+   - OTP verification
+   - Token generation
+
+6. **Reset Password** (`/auth/reset-password`)
+   - New password form
+   - Password strength validation
+
+7. **Change Email** (`/auth/change-email`)
+   - Two-step process
+   - Current email display
+   - New email verification
+
+#### **Protected Pages** (Require Authentication)
+1. **Profile Page** (`/profile`)
+   - User information display
+   - Edit profile modal
+   - Change email link
+   - MFA toggle
+   - Logout/Delete account actions
+
+2. **Create Car** (`/cars/create`)
+   - Multi-step form
+   - Photo upload (multiple)
+   - Feature selection
+   - Technical specifications
+   - Contact information
+
+3. **Edit Car** (`/cars/:id/edit`)
+   - Pre-filled form
+   - Update capabilities
+   - Photo management
+
+4. **My Listings** (`/cars/my-listings`)
+   - User's created cars
+   - Status filters (draft, published, sold)
+   - Quick actions (edit, delete)
+
+5. **Favourites** (`/favourites`)
+   - Saved cars list
+   - Remove from favourites
+   - Quick view/details
+
+### 🧩 Key Components
+
+#### **Authentication Components**
+```typescript
+// SignInForm: Email + Password with MFA support
+// SignUpForm: Registration with validation
+// Protected Route: Auth guard wrapper
 ```
 
-**Step 3: Access Application**
+#### **UI Components** (Radix + Tailwind)
+- Button (with variants: default, outline, ghost)
+- Card (CardHeader, CardContent, CardDescription)
+- Input (with validation states)
+- InputOTP (beautiful 6-digit input)
+- Field (Label, Description, FieldGroup)
+- Dialog/Modal
+- Toast notifications
 
-* **API & Swagger UI**: [http://localhost:8010/](http://localhost:8010/)
-* **Django Admin**: [http://localhost:8010/admin/](http://localhost:8010/admin/)
+#### **Layout Components**
+- MainLayout: Header + Sidebar + Content + Footer
+- Header: Logo, Search, User menu
+- Sidebar: Navigation links
+- Footer: Copyright, Links
 
-  * Email: `admin@admin.com`
-  * Password: `securepassword123`
+### 🔄 State Management
 
-#### Optional: PostgreSQL in Docker
+#### **Context API**
+```typescript
+// AuthContext
+- user (current user data)
+- isAuthenticated (boolean)
+- login, logout, register, verifyRegistration
+- refreshUser (reload user data)
+- Token management (localStorage)
 
-Add this service to `docker-compose.yml` if you need PostgreSQL containerized:
+// FavouriteContext
+- favourites (user's favourited cars)
+- toggleFavourite
+- isFavourited (check function)
+- Loading states
+```
+
+### 🎯 Features
+
+#### **Authentication Flow**
+1. User enters credentials
+2. If MFA enabled → Navigate to verify-mfa
+3. Else → Store tokens → Navigate to home
+4. Automatic token refresh
+5. Protected routes redirect to signin
+
+#### **Car Management**
+1. Create car with photos
+2. Auto-save to "draft" status
+3. Edit anytime (owner only)
+4. Publish/unpublish listing
+5. Track views
+
+#### **Favourites**
+1. Heart icon on car cards
+2. Toggle favourite status
+3. Persist in backend
+4. View all in dedicated page
+
+#### **Search & Filter**
+1. Text search (trigram similarity)
+2. Category filter
+3. Price range
+4. Year range
+5. Mileage range
+6. Multiple technical filters
+7. Real-time results update
+
+### 🎨 Design System
+
+#### **Color Palette**
+```css
+/* Primary: Blue gradient */
+--primary: 220 14% 96%;
+--primary-foreground: 220.9 39.3% 11%;
+
+/* Accent: Purple */
+--accent: 220 14% 96%;
+--accent-foreground: 220.9 39.3% 11%;
+
+/* Gradients */
+bg-gradient-to-br from-blue-500 to-indigo-600
+bg-gradient-to-br from-purple-500 to-pink-600
+```
+
+#### **Typography**
+- Font Family: `font-bodyFont` (system fonts)
+- Responsive sizing
+- Semantic HTML
+
+#### **Responsive Design**
+- Mobile-first approach
+- Breakpoints: sm, md, lg, xl, 2xl
+- Touch-friendly interactions
+
+### 🚀 Performance Optimizations
+
+#### **Code Splitting**
+```typescript
+// Lazy loading pages
+const HomePage = lazy(() => import("@/pages/main/HomePage"))
+```
+
+#### **Image Optimization**
+- Lazy loading images
+- Responsive images
+- WebP support
+
+#### **API Optimization**
+- Request caching
+- Debounced search
+- Pagination
+
+---
+
+## 🎯 Key Features Summary
+
+### Backend
+✅ JWT authentication with rotation & blacklisting  
+✅ MFA/OTP with Redis storage & crypto hashing  
+✅ Comprehensive car model (30+ fields)  
+✅ PostgreSQL trigram similarity search  
+✅ Advanced filtering (15+ filter options)  
+✅ Photo management with django-cleanup  
+✅ Beautiful Django Unfold admin  
+✅ Celery async tasks  
+✅ Email templates (HTML + plain text)  
+✅ Rate limiting on sensitive endpoints  
+✅ Soft delete with data preservation  
+✅ Database logging  
+✅ OpenAPI documentation  
+✅ Pre-commit hooks  
+✅ pytest test suite  
+✅ Docker containerization  
+
+### Frontend
+✅ React 18 with TypeScript  
+✅ Protected routes with auth guards  
+✅ Context API state management  
+✅ Radix UI components  
+✅ Tailwind CSS styling  
+✅ OTP input component  
+✅ Photo upload with preview  
+✅ Favourites management  
+✅ Advanced search & filtering  
+✅ Responsive design  
+✅ Toast notifications  
+✅ Loading states  
+✅ Error handling  
+
+---
+
+## 🔒 Security Features
+
+### Authentication
+- ✅ UUID-based token JTI (no sequential IDs)
+- ✅ Cryptographic password hashing (PBKDF2)
+- ✅ OTP codes hashed before storage
+- ✅ Token blacklisting in Redis
+- ✅ Automatic token expiration
+- ✅ Session tracking
+- ✅ Rate limiting per endpoint
+
+### API Security
+- ✅ CORS configuration
+- ✅ CSRF protection
+- ✅ SQL injection prevention (ORM)
+- ✅ XSS protection
+- ✅ Secure password validation
+- ✅ Input sanitization
+
+### Infrastructure
+- ✅ Environment variables for secrets
+- ✅ Separate database credentials
+- ✅ Redis connection security
+- ✅ HTTPS ready (reverse proxy)
+
+---
+
+## ⚡ Performance Optimizations
+
+### Database
+- ✅ Indexes on frequently queried fields
+- ✅ select_related for foreign keys
+- ✅ prefetch_related for many-to-many
+- ✅ Query optimization in viewsets
+- ✅ Database connection pooling ready
+
+### Caching
+- ✅ Redis for OTP storage
+- ✅ Redis for token blacklist
+- ✅ Query result caching potential
+- ✅ Static file caching (Whitenoise)
+
+### API
+- ✅ Pagination on list endpoints
+- ✅ Efficient serializers
+- ✅ Lazy loading relations
+- ✅ Filtering at database level
+
+### Frontend
+- ✅ Code splitting
+- ✅ Lazy loading components
+- ✅ Debounced search
+- ✅ Image optimization
+- ✅ Minimal bundle size
+
+---
+
+## 🚀 DevOps & Deployment
+
+### Docker Configuration
 
 ```yaml
+# Multi-container setup
 services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: appdb
-      POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: apppass
-    ports:
-      - "5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
+  - redis (Redis 7)
+  - web (Django + Gunicorn)
+  - worker (Celery)
 
-volumes:
-  pgdata:
+# Features:
+- Multi-stage builds
+- Layer caching
+- Health checks
+- Volume mounts
+- Environment variables
+- Network configuration
 ```
 
-Update environment variables:
+### CI/CD Pipeline
+
+```yaml
+# GitHub Actions
+CI:
+  - Checkout code
+  - Setup Python 3.13
+  - Install uv (fast package manager)
+  - Install dependencies (frozen)
+  - Run pytest
+
+CD (on CI success):
+  - SSH to VPS
+  - Pull latest code
+  - Docker compose down
+  - Docker compose build
+  - Docker compose up -d
+  - Auto-migrate database
+  - Auto-create superuser
+```
+
+### Production Configuration
 
 ```bash
-DB_HOST=postgres
-DB_PORT=5432
-```
-
-### Option B: Local Development
-
-**Step 1: Create Virtual Environment**
-
-```bash
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-**Step 2: Configure Environment**
-
-```bash
-export DJANGO_SETTINGS_MODULE=core.settings
-# Copy and configure .env file as shown above
-```
-
-**Step 3: Initialize Database**
-
-```bash
-python manage.py migrate
-python manage.py createsuperuser
-```
-
-**Step 4: Start Services**
-
-```bash
-# Terminal 1: Django development server
-python manage.py runserver 0.0.0.0:8010
-
-# Terminal 2: Celery worker
-celery -A core worker -l info
-
-# Terminal 3: Redis (if not running)
-redis-server
-```
-
----
-
-## 📖 Usage Guide
-
-### RBAC Configuration
-
-#### 1. Create Resources
-
-Navigate to **Django Admin → Access → Resources** and create:
-
-| Code    | Name         | Description               |
-| ------- | ------------ | ------------------------- |
-| `orders` | Orders       | Order management resource |
-| `rules` | Access Rules | RBAC rule management      |
-
-#### 2. Define Access Rules
-
-Navigate to **Django Admin → Access → Access Rules** and configure permissions:
-
-**Admin Role - Orders Resource**
-
-```
-Role: ADMIN
-Resource: orders
-Permissions: ALL enabled (read_own, read_all, create, update_own, update_all, delete_own, delete_all)
-```
-
-**User Role - Orders Resource**
-
-```
-Role: USER
-Resource: orders
-Permissions:
-  ✓ read_own: True
-  ✓ create: True
-  ✓ update_own: True
-  ✓ delete_own: False
-  ✗ read_all: False
-  ✗ update_all: False
-  ✗ delete_all: False
-```
-
-**Manager Role - Orders Resource**
-
-```
-Role: MANAGER
-Resource: orders
-Permissions:
-  ✓ read_own: True
-  ✓ create: True
-  ✓ update_own: True
-  ✓ read_all: True
-  ✓ delete_own: True
-  ✗ update_all: False
-  ✗ delete_all: False
-```
-
-**Guest Role - Orders Resource**
-
-```
-Role: Guest
-Resource: orders
-Permissions:
-  ✗ read_own: False
-  ✗ create: False
-  ✗ update_own: False
-  ✗ read_all: False
-  ✗ delete_own: False
-  ✗ update_all: False
-  ✗ delete_all: False
-```
-
-#### 3. Create Demo Users
-
-In **Django Admin → Users**, create test accounts:
-
-**User 1**
-
-* Email: `user1@example.com`
-* Role: `USER`
-* Groups: `Users`
-* Flags: `is_active=True`, `email_verified=True`, `must_set_password=False`, `Let use set password=False` and set a password, for instance `12`
-
-**User 2**
-
-* Email: `user2@example.com`
-* Role: `USER`
-* Groups: `Users`
-* Same configuration as User 1
-
-### Interactive API Testing (Swagger UI)
-
-#### Scenario 1: Unauthorized Access (401)
-
-```
-1. Open Swagger UI: http://localhost:8010/
-2. Try GET /api/demo/orders/ without authentication
-3. Result: 401 Unauthorized
-```
-
-#### Scenario 2: Successful Authentication & Authorization
-
-```
-1. POST /api/accounts/auth/login/
-   Body: {
-     "email": "user1@example.com",
-     "password": "yourpassword"
-   }
-
-2. Copy the "access" token from response
-
-3. Click "Authorize" button in Swagger UI
-   Enter: Bearer <your-access-token>
-
-4. POST /api/demo/orders/
-   Body: {
-     "title": "My first order"
-   }
-   Result: 201 Created
-
-5. GET /api/demo/orders/
-   Result: 200 OK (shows only user1's orders)
-```
-
-#### Scenario 3: Forbidden Access (403)
-
-```
-1. Login as admin and create an order
-2. Note the order ID
-3. Re-authenticate as user1
-4. Try GET /api/demo/orders/{admin-order-id}/
-5. Result: 403 Forbidden (user1 doesn't own this order)
-```
-
-#### Scenario 4: Accessing Own Resources (200)
-
-```
-1. As user1, create an order
-2. Note the order ID
-3. GET /api/demo/orders/{user1-order-id}/
-4. Result: 200 OK (user1 owns this order)
-```
-
----
-
-## 🔄 User Flows
-
-### Registration Flow
-
-```
-1. POST /api/accounts/auth/register/
-   → System sends OTP to email via Celery
-
-2. POST /api/accounts/auth/verify-registration/
-   → Verify OTP code
-   → Returns access & refresh tokens
-   → User automatically logged in
-```
-
-### Login Flow
-
-**Without MFA:**
-
-```
-POST /api/accounts/auth/login/
-→ Returns access & refresh tokens immediately
-```
-
-**With MFA:**
-
-```
-1. POST /api/accounts/auth/login/
-   → System sends OTP to email
-
-2. POST /api/accounts/auth/verify-otp/
-   → Verify OTP code
-   → Returns access & refresh tokens
-```
-
-### Token Refresh Flow
-
-```
-POST /api/accounts/auth/refresh/
-Body: { "refresh": "your-refresh-token" }
-→ Old refresh token blacklisted & revoked
-→ Returns new access & refresh tokens
-```
-
-### Logout Flow
-
-**Single Device:**
-
-```
-POST /api/accounts/auth/logout/
-Body: { "refresh": "your-refresh-token" }
-→ Blacklists both access and refresh tokens
-```
-
-**All Devices:**
-
-```
-POST /api/accounts/auth/logout-of-all-devices/
-→ Revokes all refresh tokens for user
-→ Invalidates all active sessions
-```
-
-### Password Reset Flow
-
-```
-1. POST /api/accounts/auth/forgot-password/
-   Body: { "email": "user@example.com" }
-   → Sends OTP to email
-
-2. POST /api/accounts/auth/verify-password-reset/
-   Body: { "email": "...", "otp": "123456" }
-   → Returns uid & token
-
-3. POST /api/accounts/auth/reset-password/
-   Body: {
-       "uid": "...",
-       "token": "...",
-       "new_password": "...",
-       "re_new_password": "..."
-   }
-   → Password updated
-```
-
-### Email Change Flow
-
-```
-1. POST /api/accounts/users/request-email-change/
-   Body: { "new_email": "newemail@example.com" }
-   → Sends OTP to new email address
-
-2. POST /api/accounts/users/confirm-email-change/
-   Body: { "otp": "123456" }
-   → Email updated
-```
-
-### Profile Management
-
-**Read Profile:**
-
-```
-GET /api/accounts/users/profile/
-→ Returns user profile data
-```
-
-**Update Profile:**
-
-```
-PUT/PATCH /api/accounts/users/update-profile/
-Body: {
-  "first_name": "John",
-  "last_name": "Doe",
-  "mfa_enabled": true,
-  "birth_date": "1990-01-01",
-  "phone_number": "+1234567890"
-}
-```
-
-### Account Deletion
-
-```
-DELETE /api/accounts/users/delete-account/
-→ Soft delete (sets is_active=False)
-→ User cannot login anymore
-→ All user's tokens are blacklisted and revoked
-→ Data preserved in database
-```
-
----
-
-## 🔐 Authorization Model (RBAC)
-
-### Core Concepts
-
-**Resource**
-
-* Represents a protected entity in this system
-* Examples: orders, users, posts, comments
-* Stored in database with unique code
-
-**Access Rule**
-
-* Links a role to a resource with specific permissions
-* Defines what operations are allowed
-
-**Permission Types**
-
-| Permission   | Scope | Description          |
-| ------------ | ----- | -------------------- |
-| `read_own`   | Own   | View own resources   |
-| `read_all`   | All   | View all resources   |
-| `create`     | N/A   | Create new resources |
-| `update_own` | Own   | Modify own resources |
-| `update_all` | All   | Modify all resources |
-| `delete_own` | Own   | Delete own resources |
-| `delete_all` | All   | Delete all resources |
-
-### Permission Resolution
-
-**Action Mapping:**
-
-| DRF Action | HTTP Method | Required Permission          |
-| ---------- | ----------- | ---------------------------- |
-| `list`     | GET         | `read_all` or `read_own`     |
-| `retrieve` | GET         | `read_all` or `read_own`     |
-| `create`   | POST        | `create`                     |
-| `update`   | PUT/PATCH   | `update_all` or `update_own` |
-| `destroy`  | DELETE      | `delete_all` or `delete_own` |
-
-**Resolution Logic:**
-
-1. Check if user has `ADMIN` role → **Grant full access**
-2. Check if `*_all` permission exists → **Grant access to all objects**
-3. Check if `*_own` permission exists:
-
-   * Compare object's `owner_field` with `request.user`
-   * If match → **Grant access**
-   * If no match → **Deny access (403)**
-
-### Implementation Example
-
-```python
-from apps.access.permissions import HasResourcePermission
-
-class OrdersViewSet(viewsets.ModelViewSet):
-    access_resource = "orders"
-    queryset = Order.objects.select_related("user").all()
-    serializer_class = OrderSerializer
-```
-
-### Implementation Notes
-
-The current implementation uses a hardcoded `access_resource` attribute in the `OrdersViewSet` to demonstrate the RBAC functionality. This approach, while suitable for the demonstration purposes of this project, applies access rules specifically to the Order model.
-
-For a production-grade system with broader applicability, the recommended architectural approach would utilize Django's `ContentType` framework. This would involve adding a `ForeignKey` to `ContentType` in the `Resource` (as I commented out) model, enabling dynamic association of access rules with any model in the system. The model type could be determined automatically by inspecting the viewset's queryset or the serializer's Meta class, thereby providing a generic, reusable authorization layer applicable to all models across the application.
-
-This enhanced implementation was not included in the current version due to project timeline constraints. However, the existing implementation fully demonstrates the core RBAC concepts and provides a solid foundation for future extensibility.
-
----
-
-## 🌐 API Reference
-
-### Authentication Endpoints
-
-**Base URL:** `/api/accounts/auth/`
-
-| Endpoint                  | Method | Description                  | Authentication |
-| ------------------------- | ------ | ---------------------------- | -------------- |
-| `/login/`                 | POST   | User login                   | None           |
-| `/refresh/`               | POST   | Refresh access token         | None           |
-| `/register/`              | POST   | Start registration           | None           |
-| `/verify-registration/`   | POST   | Complete registration        | None           |
-| `/verify-otp/`            | POST   | Verify MFA code              | None           |
-| `/forgot-password/`       | POST   | Request password reset       | None           |
-| `/verify-password-reset/` | POST   | Verify reset OTP             | None           |
-| `/reset-password/`        | POST   | Set new password             | None           |
-| `/logout/`                | POST   | Logout single device         | Required       |
-| `/logout-of-all-devices/` | POST   | Logout all devices           | Required       |
-| `/set-initial-password/`  | POST   | Set password from invitation | None           |
-| `/validate-invitation/`   | POST   | Validate invitation token    | None           |
-
-### User Management Endpoints
-
-**Base URL:** `/api/accounts/users/`
-
-| Endpoint                 | Method    | Description          | Authentication |
-| ------------------------ | --------- | -------------------- | -------------- |
-| `/profile/`              | GET       | Get user profile     | Required       |
-| `/update-profile/`       | PUT/PATCH | Update profile       | Required       |
-| `/request-email-change/` | POST      | Request email change | Required       |
-| `/confirm-email-change/` | POST      | Confirm email change | Required       |
-| `/delete-account/`       | DELETE    | Soft delete account  | Required       |
-
-### RBAC Administration Endpoints
-
-**Base URL:** `/api/access/`
-
-| Endpoint           | Method         | Description       | Authentication | Permission |
-| ------------------ | -------------- | ----------------- | -------------- | ---------- |
-| `/resources/`      | GET            | List resources    | Required       | Admin      |
-| `/resources/`      | POST           | Create resource   | Required       | Admin      |
-| `/resources/{id}/` | GET/PUT/DELETE | Manage resource   | Required       | Admin      |
-| `/rules/`          | GET            | List access rules | Required       | Admin      |
-| `/rules/`          | POST           | Create rule       | Required       | Admin      |
-| `/rules/{id}/`     | GET/PUT/DELETE | Manage rule       | Required       | Admin      |
-
-### Documentation Endpoints
-
-| Endpoint   | Description                                |
-| ---------- | ------------------------------------------ |
-| `/`        | Swagger UI (Interactive API documentation) |
-| `/schema/` | OpenAPI schema (JSON)                      |
-| `/admin/`  | Django administration interface            |
-
----
-
-## 🧪 Testing
-
-### Running Tests
-
-```bash
-# Run all tests
-pytest
-
-# Run with verbose output
-pytest -v
-
-# Run specific test file
-pytest tests/users/test_auth.py
-
-# Run with coverage report
-pytest --cov=apps --cov-report=html
-```
-
-### Test Configuration
-
-Tests use `core.settings_test` with:
-
-* SQLite in-memory database
-* Local memory cache backend
-* Console email backend
-* Celery eager mode (synchronous)
-
-### Test Coverage
-
-The test suite covers:
-
-* ✅ User registration flow
-* ✅ Email verification
-* ✅ Login (with and without MFA)
-* ✅ OTP generation and validation
-* ✅ Token refresh and rotation
-* ✅ Token blacklisting
-* ✅ Logout (single and all devices)
-* ✅ Password reset flow
-* ✅ Email change flow
-* ✅ Profile management
-* ✅ Account soft deletion
-* ✅ Rate limiting on sensitive endpoints
-* ✅ RBAC permission checks
-
-### Writing New Tests
-
-```python
-import pytest
-from django.contrib.auth import get_user_model
-
-User = get_user_model()
-
-@pytest.mark.django_db
-def test_user_creation():
-    user = User.objects.create_user(
-        email='test@example.com',
-        password='testpass123'
-    )
-    assert user.email == 'test@example.com'
-    assert user.check_password('testpass123')
-```
-
----
-
-## 🔒 Security Considerations
-
-### JWT Token Security
-
-**Best Practices:**
-
-* In this project I get `JWT_SECRET` from `SECRET_KEY`, but in real development, we need to set dedicated `JWT_SECRET`, separate from `SECRET_KEY` in production
-
-**Configuration:**
-
-```python
-# settings.py
-JWT_SECRET = os.getenv('JWT_SECRET', SECRET_KEY)
-JWT_ACCESS_TOKEN_LIFETIME = timedelta(minutes=15)
-JWT_REFRESH_TOKEN_LIFETIME = timedelta(days=7)
-```
-
-### OTP Security
-
-**Implementation:**
-
-* OTP codes are hashed before storage
-* Time-limited validity (5 minutes by default)
-* Maximum attempt counter (5 attempts)
-* Stored in Redis cache (auto-expiration)
-* Rate limiting on OTP endpoints
-
-### Password Security
-
-**Django's Built-in Protection:**
-
-* PBKDF2 password hashing
-* Password validation rules
-* Common password checks
-
-### Rate Limiting
-
-**Protected Endpoints:**
-
-* Login: 5 requests per minute
-* Registration: 3 requests per minute
-* OTP verification: 5 requests per minute
-* Password reset: 3 requests per minute
-
-### Data Privacy
-
-**User Data Handling:**
-
-* Soft delete preserves data for compliance
-* Personal data encrypted at rest (PostgreSQL level)
-* Secure password reset tokens
-* OTP codes not logged
-
----
-
-## ⚙️ Operations
-
-### Container Roles
-
-The `entrypoint.sh` script supports two operational modes:
-
-**Web Role (`ROLE=web`)**
-
-```bash
-ROLE=web
-→ Run migrations
-→ Collect static files
-→ Start Gunicorn server
-```
-
-**Worker Role (`ROLE=worker`)**
-
-```bash
-ROLE=worker
-→ Wait for database (optional)
-→ Run migrations
-→ Start Celery worker
+# Gunicorn
+- Workers: 4
+- Threads: 2
+- Timeout: 120s
+- Port: 8010
+
+# Environment
+- DEBUG = False
+- SECRET_KEY from .env
+- Database: PostgreSQL on host
+- Redis: Containerized
+- Static files: Whitenoise
+- Media files: Volume mount
 ```
 
 ### Deployment Architecture
 
 ```
-┌─────────────────┐
-│   Load Balancer │
-└────────┬────────┘
-         │
-    ┌────┴────┐
-    │         │
-┌───▼──┐  ┌──▼───┐
-│ Web  │  │ Web  │  (Multiple instances)
-│ ROLE │  │ ROLE │
-└───┬──┘  └──┬───┘
-    │         │
-    └────┬────┘
-         │
-    ┌────▼─────┐
-    │ Database │
-    │  Redis   │
-    └────┬─────┘
-         │
-    ┌────▼────┐
-    │ Worker  │  (Celery workers)
-    │  ROLE   │
-    └─────────┘
+┌─────────────────────────────────────────┐
+│          VPS (13.53.73.97)             │
+│                                         │
+│  ┌─────────┐  ┌──────────┐  ┌────────┐│
+│  │  Redis  │  │   Web    │  │ Worker ││
+│  │  :6379  │  │  :8010   │  │ Celery ││
+│  └────┬────┘  └────┬─────┘  └───┬────┘│
+│       │            │             │     │
+│       └────────────┴─────────────┘     │
+│                    │                   │
+│              ┌─────▼──────┐            │
+│              │ PostgreSQL │            │
+│              │ (Host DB)  │            │
+│              └────────────┘            │
+│                                         │
+│  Frontend: http://13.53.73.97:8013    │
+│  Backend:  http://13.53.73.97:8009    │
+└─────────────────────────────────────────┘
 ```
 
-### Monitoring & Logging
-
-**Log Locations:**
-
-* Application logs: `app.log`
-* Console output: stdout/stderr
-* Database logs: via custom handler (apps.logs)
-
-**Celery Monitoring:**
+### Monitoring & Logs
 
 ```bash
-# Monitor Celery tasks
+# Application logs
+- File: app.log (INFO+)
+- Database: Logs table
+- Console: WARNING+
+
+# Docker logs
+docker compose logs -f web
+docker compose logs -f worker
+
+# Celery monitoring
 celery -A core inspect active
-
-# Monitor worker status
 celery -A core inspect stats
-
-# View registered tasks
-celery -A core inspect registered
-```
-
-### Scaling Considerations(I'm planning to do it in future)
-
-**Horizontal Scaling:**
-
-* Web instances: Scale behind load balancer
-* Celery workers: Scale based on queue length
-* Redis: Redis Cluster for high availability
-* PostgreSQL: Set up read replicas
-
-**Performance Optimization:**
-
-* Enable query caching in Redis
-* Use connection pooling (pgbouncer)
-* Configure Gunicorn workers: `workers = (2 * CPU_cores) + 1`
-* Use CDN for static files
-
-### Backup Strategy
-
-**Database:**
-
-```bash
-# Backup
-pg_dump -U appuser -h localhost appdb > backup_$(date +%Y%m%d).sql
-
-# Restore
-psql -U appuser -h localhost appdb < backup_20251103.sql
-```
-
-**Redis:**
-
-```bash
-# Configure Redis persistence
-# In redis.conf:
-save 900 1
-save 300 10
-save 60 10000
 ```
 
 ---
 
-## 🎥 Media & Documentation
+## 📚 API Documentation
 
-### Screenshots
+### Base URLs
+```
+Backend:  http://13.53.73.97:8009
+Frontend: http://13.53.73.97:8013
+```
 
-Documentation includes visual guides for:
+### Authentication Endpoints
+```
+POST /api/accounts/auth/login/
+POST /api/accounts/auth/register/
+POST /api/accounts/auth/refresh/
+POST /api/accounts/auth/verify-registration/
+POST /api/accounts/auth/forgot-password/
+POST /api/accounts/auth/verify-password-reset/
+POST /api/accounts/auth/reset-password/
+POST /api/accounts/auth/logout/
+POST /api/accounts/auth/logout-of-all-devices/
+POST /api/accounts/auth/set-initial-password/
+POST /api/accounts/auth/validate-invitation/
+```
 
-* Swagger UI interface
-* Django Admin panel
-* RBAC configuration
-* API request/response examples
-* Error handling demonstrations
+### User Endpoints
+```
+GET    /api/accounts/users/profile/
+PUT    /api/accounts/users/update-profile/
+POST   /api/accounts/users/request-email-change/
+POST   /api/accounts/users/confirm-email-change/
+DELETE /api/accounts/users/delete-account/
+```
 
-**Location:** `docs/images/`
+### Car Endpoints
+```
+GET    /api/cars/cars/              # List all cars
+GET    /api/cars/cars/{id}/          # Car detail
+POST   /api/cars/cars/              # Create car
+PUT    /api/cars/cars/{id}/          # Update car
+DELETE /api/cars/cars/{id}/          # Delete car
+POST   /api/cars/cars/{id}/toggle_favourite/
+GET    /api/cars/cars/my_cars/
+GET    /api/cars/cars/latest/
+```
 
+### Listing Endpoints
+```
+GET   /api/cars/listings/
+GET   /api/cars/listings/{id}/
+PATCH /api/cars/listings/{id}/update-status/
+PATCH /api/cars/listings/{id}/update-contact/
+GET   /api/cars/listings/my_listings/
+```
 
+### Category & Feature Endpoints
+```
+GET /api/cars/categories/
+GET /api/cars/categories/{slug}/
+GET /api/cars/features/
+GET /api/cars/features/builtin/
+```
 
----
-
-### Development Setup
-
-```bash
-# Install development dependencies
-pip install -r requirements-dev.txt
-
-# Run code formatting
-black .
-
-# Run linting
-flake8
-
-# Run type checking
-mypy apps/
+### Favourite Endpoints
+```
+GET    /api/cars/favourites/
+POST   /api/cars/favourites/
+DELETE /api/cars/favourites/{id}/
 ```
 
 ---
 
-## 🆘 Support
+## 🛠️ Tech Stack Summary
 
-For questions, issues, or feature requests:
+### Backend
+| Category | Technology | Version |
+|----------|-----------|---------|
+| Language | Python | 3.13 |
+| Framework | Django | 6.0 |
+| API | Django REST Framework | 3.16.1 |
+| Database | PostgreSQL | 16 |
+| Cache | Redis | 7 |
+| Task Queue | Celery | 5.5.3 |
+| Server | Gunicorn | 23.0.0 |
+| Docs | drf-spectacular | 0.28.0 |
+| Admin | django-unfold | 0.71.0 |
+| Cleanup | django-cleanup | 9.0.0 |
+| Auth | PyJWT | 2.10.1 |
 
-* **Issues:** Open an issue on GitHub
-* **Documentation:** Check the `/docs` directory
-* **Email:** [vbahodir00@gmail.com](mailto:vbahodir00@gmail.com)
+### Frontend
+| Category | Technology | Version |
+|----------|-----------|---------|
+| Language | TypeScript | 5 |
+| Framework | React | 18 |
+| Router | React Router | v6 |
+| Styling | Tailwind CSS | Latest |
+| UI Library | Radix UI | Latest |
+| HTTP Client | Axios | Latest |
+| Icons | Lucide React | Latest |
+
+### DevOps
+| Category | Technology |
+|----------|-----------|
+| Containerization | Docker + Docker Compose |
+| CI/CD | GitHub Actions |
+| Deployment | VPS (Ubuntu) |
+| Process Manager | Gunicorn |
+| Reverse Proxy | Nginx (Ready) |
+| Package Manager | uv (Backend), npm (Frontend) |
 
 ---
 
-## 🙏 Acknowledgments
+## 📈 Project Statistics
 
-Built with:
+```
+Backend:
+- Python Modules: 100+
+- API Endpoints: 40+
+- Database Models: 15
+- Admin Panels: 6 (Custom styled)
+- Test Cases: 20+
+- Lines of Code: 10,000+
 
-* Django & Django REST Framework
-* PostgreSQL
-* Redis
-* Celery
-* drf-spectacular
+Frontend:
+- TypeScript Files: 50+
+- React Components: 40+
+- Pages: 15+
+- Context Providers: 2
+- Lines of Code: 8,000+
+```
 
+---
+
+## 🎓 Learning Outcomes
+
+This project demonstrates mastery in:
+
+1. **Full-Stack Development**: End-to-end application development
+2. **Authentication & Security**: JWT, MFA, OTP, Token management
+3. **Database Design**: Complex relationships, indexing, optimization
+4. **API Development**: RESTful design, documentation, versioning
+5. **Async Processing**: Celery tasks, Redis queues
+6. **DevOps**: Docker, CI/CD, VPS deployment
+7. **UI/UX Design**: Responsive, accessible, beautiful interfaces
+8. **Testing**: Unit tests, integration tests
+9. **Code Quality**: Pre-commit hooks, linting, formatting
+10. **Documentation**: Comprehensive README, inline comments
+
+---
+
+## 🚀 Future Enhancements
+
+- [ ] Real-time notifications (WebSockets)
+- [ ] Payment integration (Stripe/PayPal)
+- [ ] Advanced analytics dashboard
+- [ ] Mobile app (React Native)
+- [ ] AI-powered car recommendations
+- [ ] VIN decoder integration
+- [ ] Insurance quotes API
+- [ ] Comparison tool
+- [ ] Virtual car tours (360° photos)
+- [ ] Chatbot for inquiries
+
+---
+
+## 📝 License
+
+This project showcases professional-grade development capabilities and is available for portfolio demonstration purposes.
 
 ---
 
 <div align="center">
 
-**[Documentation](#-usage-guide)** • **[API Reference](#-api-reference)** • **[Security](#-security-considerations)** • **[Contributing](#-contributing)**
+**Built with ❤️ using Django, React, and modern web technologies**
 
-Made with ❤️ by Bahodir :)
+[View Live Site](http://13.53.73.97:8013) • [API Documentation](http://13.53.73.97:8009) • [Admin Panel](http://13.53.73.97:8009/admin)
 
 </div>
